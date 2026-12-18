@@ -6,7 +6,7 @@ import Menubar from './Components/Menubar/menubar';
 import { useEffect, useState } from 'react';
 import type { FileItem, Language } from './types/codeEditor';
 import FileExplorer from './Components/FileExplorer/fileExplorer';
-import { getWorkspaceFiles, createFile, updateFile } from './lib/fileApi';
+import { getWorkspaceFiles, createFile, updateFile as updateFileApi } from './lib/fileApi';
 
 // DEV TESTING ONLY
 const workspaceId = process.env.NEXT_PUBLIC_DEV_WORKSPACE_ID
@@ -111,12 +111,28 @@ export default function Page() {
       console.error('Missing file ID');
       return;
     }
+    await updateFile(workspaceId, selectedFileId, language = language)
+
+  }
+
+  const renameFile = async (fileId: string, newName: string) => {
+    if (!workspaceId) {
+      console.error('Missing workspace ID');
+      return;
+    }
+    if (!selectedFileId) {
+      console.error('Missing file ID');
+      return;
+    }
+    await updateFile(workspaceId, selectedFileId, undefined, undefined, newName)
+  }
+
+  const updateFile = async (workspaceId: string, fileId: string, language?: Language, content?: string, newFileName?: string) => {
     try {
-      await updateFile(workspaceId, selectedFileId, language = language)
+      await updateFile(workspaceId, fileId, language = language)
     } catch (error) {
       console.error('Failed to update language:', error);
     }
-
   }
 
 
@@ -137,6 +153,7 @@ export default function Page() {
           setSelectedFileId={setSelectedFileId}
           selectedFileId={selectedFileId}
           addFile={addFile}
+          renameFile={renameFile}
         />
 
         {selectedFile && (

@@ -76,3 +76,32 @@ export async function updateFile(
 
   return response.json();
 }
+
+
+export async function deleteFile(
+  workspaceId: string,
+  filename: string
+) {
+  if (!apiUrl) {
+    throw new Error("NEXT_PUBLIC_API_URL is not configured");
+  }
+
+  const response = await fetch(
+    `${apiUrl}/api/workspaces/${workspaceId}/files`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({
+        name: filename,
+      }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to delete file: ${response.status}`);
+  }
+
+  // return response.json();
+}
