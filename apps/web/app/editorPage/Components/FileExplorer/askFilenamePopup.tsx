@@ -4,9 +4,11 @@ interface AskFilenameProps {
     isOpen: boolean;
     onConfirm: (fileName: string) => void;
     onCancel: () => void;
+    title?: string;
+    actionLabel?: string;
 }
 
-export function AskFilename({ isOpen, onConfirm, onCancel }: AskFilenameProps) {
+export function AskFilenamePopup ({ isOpen, onConfirm, onCancel, title = "New File", actionLabel = "Add" }: AskFilenameProps) {
     const [fileName, setFileName] = useState('');
 
     if (!isOpen) return null;
@@ -55,10 +57,10 @@ export function AskFilename({ isOpen, onConfirm, onCancel }: AskFilenameProps) {
             >
                 <div>
                     <h3 style={{ margin: '0 0 4px 0', fontSize: '16px', fontWeight: 600, color: '#f9fafb' }}>
-                        New File
+                        {title}
                     </h3>
                     <p style={{ margin: 0, fontSize: '13px', color: '#9ca3af' }}>
-                        Enter a name for your new file.
+                        Enter a name for your file.
                     </p>
                 </div>
 
@@ -114,7 +116,7 @@ export function AskFilename({ isOpen, onConfirm, onCancel }: AskFilenameProps) {
                             cursor: fileName.trim() ? 'pointer' : 'not-allowed',
                         }}
                     >
-                        Add
+                        {actionLabel}
                     </button>
                 </div>
             </div>

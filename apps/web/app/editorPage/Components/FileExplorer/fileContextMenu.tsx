@@ -40,13 +40,13 @@ export default function fileContextMenuComponent({ fileId, x, y, openFile, renam
       `}</style>
 
             <ul className="cm-menu" style={{ top: y, left: x }} role="menu">
-                <button className="cm-item" role="menuitem" style={{"width": "100%", "textAlign": "left"}} onClick={() => openFile(fileId)} >Open</button>
+                <button className="cm-item" role="menuitem" style={{ "width": "100%", "textAlign": "left" }} onClick={() => openFile(fileId)} >Open</button>
                 <li></li>
-                <button className="cm-item" role="menuitem" style={{"width": "100%", "textAlign": "left"}} onClick={() => renameFile(fileId)}>Rename</button>
+                <button className="cm-item" role="menuitem" style={{ "width": "100%", "textAlign": "left" }} onClick={() => renameFile(fileId)}>Rename</button>
                 <li></li>
-                <button className="cm-item" role="menuitem" style={{"width": "100%", "textAlign": "left"}}>Duplicate</button>
+                <button className="cm-item" role="menuitem" style={{ "width": "100%", "textAlign": "left" }}>Duplicate</button>
                 <li className="cm-sep" role="separator" />
-                <button className="cm-item danger" role="menuitem" style={{"width": "100%", "textAlign": "left"}}>Delete</button>
+                <button className="cm-item danger" role="menuitem" style={{ "width": "100%", "textAlign": "left" }}>Delete</button>
             </ul>
         </>
     );

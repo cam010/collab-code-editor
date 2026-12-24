@@ -1,9 +1,9 @@
-'useclient';
+'use client';
 
 import FileItemComponent from "./fileItem";
 import type { FileItem, Language } from "@/app/types/codeEditor";
 
-import { AskFilename } from "./askFilenamePopup";
+import { AskFilenamePopup } from "./askFilenamePopup";
 import { useState, useEffect } from "react";
 import FileContextMenu from "./fileContextMenu";
 
@@ -26,6 +26,7 @@ type ContextMenuState = {
 export default function FileExplorer({ fileList, setSelectedFileId, selectedFileId, addFile, renameFile }: FileExplorerProps) {
 
     const [isFilenamePopupOpen, setIsFilenamePopupOpen] = useState(false);
+    const [renamingFileId, setRenamingFileId] = useState<string | null>(null);
 
     // Add File functionality
 
@@ -61,10 +62,15 @@ export default function FileExplorer({ fileList, setSelectedFileId, selectedFile
 
     // Rename File functionality
 
-    const handleRenameFileConfirm = (fileId: string, fileName: string) => {
-        renameFile(fileId, fileName)
-        setIsFilenamePopupOpen(false)
+    const handleRenameFileConfirm = async (fileId: string, fileName: string) => {
+        await renameFile(fileId, fileName);
+        setIsFilenamePopupOpen(false);
+        setRenamingFileId(null);
     }
+    const handleRenameRequest = (fileId: string) => {
+        setRenamingFileId(fileId);
+        setIsFilenamePopupOpen(true);
+    };
 
     return <div style={{ width: '15vw', height: '90vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '3% 0 5% 0' }}>
@@ -96,10 +102,24 @@ export default function FileExplorer({ fileList, setSelectedFileId, selectedFile
             </button>
         </div>
         {fileList.map((file) => (<FileItemComponent key={file.id} file={file} setSelectedFileId={setSelectedFileId} isSelected={file.id === selectedFileId} openContextMenu={(fileId, x, y) => setContextMenu({ fileId, x, y })} />))}
-        <AskFilename
+        <AskFilenamePopup
             isOpen={isFilenamePopupOpen}
-            onConfirm={handleAddFileConfirm}
-            onCancel={() => setIsFilenamePopupOpen(false)}
+            onConfirm={async (fileName) => {
+                if (renamingFileId) {
+                    await handleRenameFileConfirm(
+                        renamingFileId,
+                        fileName
+                    );
+                } else {
+                    await handleAddFileConfirm(fileName);
+                }
+            }}
+            onCancel={() => {
+                setIsFilenamePopupOpen(false);
+                setRenamingFileId(null);
+            }}
+            title={renamingFileId ? "Rename File" : "New File"}
+            actionLabel={renamingFileId ? "Rename" : "Add"}
         />
         {contextMenu && (
             <FileContextMenu
@@ -107,7 +127,7 @@ export default function FileExplorer({ fileList, setSelectedFileId, selectedFile
                 x={contextMenu.x}
                 y={contextMenu.y}
                 openFile={setSelectedFileId}
-                renameFile={}
+                renameFile={handleRenameRequest}
             />
         )}
     </div>
