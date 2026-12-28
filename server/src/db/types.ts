@@ -17,6 +17,15 @@ export interface FileTable {
   updated_at: Generated<Date>;
 }
 
+export interface UserTable {
+  id: string;
+  username: string;
+  email: string;
+  password_hash: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   workspaces: WorkspaceTable;
   files: FileTable;

@@ -4,44 +4,42 @@ import { Migrator } from "kysely/migration";
 
 import { db } from "./database.js";
 import * as initialSchema from "./migrations/001_initial_schema.js";
+import * as createUsers from "./migrations/002_create_users.js";
 
 const migrator = new Migrator({
-    db,
-    provider: {
-        async getMigrations() {
-            return {
-                "001_initial_schema": initialSchema,
-            };
-        },
+  db,
+  provider: {
+    async getMigrations() {
+      return {
+        "001_initial_schema": initialSchema,
+        "002_create_users": createUsers,
+      };
     },
+  },
 });
 
 async function migrateToLatest() {
-    const { error, results } = await migrator.migrateToLatest();
+  const { error, results } = await migrator.migrateToLatest();
 
-    results?.forEach((result) => {
-        if (result.status === "Success") {
-            console.log(
-                `Migration "${result.migrationName}" executed successfully`
-            );
-        } else if (result.status === "Error") {
-            console.error(
-                `Failed to execute migration "${result.migrationName}"`
-            );
-        }
-    });
-
-    if (error) {
-        console.error("Migration failed");
-        console.error(error);
-        process.exitCode = 1;
-    } else {
-        console.log("Migrations completed successfully");
+  results?.forEach((result) => {
+    if (result.status === "Success") {
+      console.log(`Migration "${result.migrationName}" executed successfully`);
+    } else if (result.status === "Error") {
+      console.error(`Failed to execute migration "${result.migrationName}"`);
     }
+  });
+
+  if (error) {
+    console.error("Migration failed");
+    console.error(error);
+    process.exitCode = 1;
+  } else {
+    console.log("Migrations completed successfully");
+  }
 }
 
 try {
-    await migrateToLatest();
+  await migrateToLatest();
 } finally {
-    await db.destroy();
+  await db.destroy();
 }
