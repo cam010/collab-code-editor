@@ -1,6 +1,7 @@
 # CollabCode — Current Project State
 
 > **Purpose:** Compact, frequently updated context for AI.
+> Useful for when I want to come back to the project after a period of time, and for generating READMEs automatically
 > This file records the current implementation state only.
 > The full project specification contains the broader goals and roadmap.
 
