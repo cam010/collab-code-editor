@@ -1,10 +1,12 @@
+(AI Generated README)
+
 # CollabCode
 
 CollabCode is a browser-based code editor / mini-IDE being developed toward real-time collaborative editing of a shared codebase. The project is intended as a technically substantial computer science and software engineering portfolio project, with an emphasis on persistence, networking, distributed collaboration, and secure code execution.
 
-**Current status:** Phase 1 (Basic Editor) is complete. Phase 2 (Backend & Persistence) is in progress. The PostgreSQL-backed REST API has been implemented and verified; frontend persistence integration is working for loading files, creating files, changing file languages, and autosaving editor content. Frontend rename/delete interactions and final end-to-end regression verification remain outstanding.
+**Current status:** Phase 1 (Basic Editor) is complete. Phase 2 (Backend & Persistence) remains in progress, with the core PostgreSQL-backed REST API and frontend persistence integration implemented. Authentication registration and login endpoints have now been added and manually tested: the users table migration, Kysely repository, bcryptjs password hashing/verification service, Express controllers, and auth routes are in place. The Next.js frontend now has login and workspace-dashboard pages, and `/` redirects to `/login`. Frontend editor rename/delete interactions, final persistence regression checks, authenticated sessions/cookies, and workspace ownership enforcement remain outstanding.
 
-> **Not yet a real-time collaborative editor.** Authentication, permissions, WebSockets, Yjs/CRDT synchronisation, and code execution are planned, not implemented.
+> **Not yet a real-time collaborative editor.** Persistent session/JWT authentication, permissions, WebSockets, Yjs/CRDT synchronisation, and code execution are not yet implemented.
 
 ## Features
 
@@ -18,7 +20,9 @@ CollabCode is a browser-based code editor / mini-IDE being developed toward real
 - Filename-entry popup for creating files.
 - Frontend API client in `apps/web/app/lib/fileApi.ts`.
 - Persisted file loading on page load, frontend file creation through the API, persisted language changes, and debounced content autosave.
-- React `files` and `selectedFileId` state in `page.tsx`; editor edits update local state immediately.
+- React `files` and `selectedFileId` state in the editor page; editor edits update local state immediately.
+- Login page and workspace dashboard UI are present. The root `app/page.tsx` redirects to `/login`.
+- Dashboard and login UI currently have frontend presentation/demo behavior; their full authenticated backend integration is still pending.
 
 **Backend and database**
 
@@ -29,6 +33,8 @@ CollabCode is a browser-based code editor / mini-IDE being developed toward real
 - Persisted workspace listing and creation, workspace retrieval, and full file CRUD endpoints.
 - Workspace-scoped file operations, UUID validation, appropriate validation/404 responses, and `409 Conflict` responses for duplicate filenames within a workspace.
 - Development CORS for calls from the Next.js frontend.
+- Authentication registration and login API routes (`POST /api/auth/register`, `POST /api/auth/login`) have been implemented and tested.
+- User registration validates inputs, checks username/email uniqueness, hashes passwords using `bcryptjs`, and stores the hash in PostgreSQL. Login verifies the submitted password against the stored hash.
 - Postman regression coverage for the REST API, with backend CRUD and persistence across backend restarts verified.
 
 ### In progress / not yet implemented
@@ -43,7 +49,8 @@ CollabCode is a browser-based code editor / mini-IDE being developed toward real
 | --- | --- | --- |
 | Frontend | TypeScript, React, Next.js, Monaco Editor | — |
 | Backend | Node.js, TypeScript, Express, REST | WebSocket server |
-| Persistence | PostgreSQL, Kysely, `pg`, migrations | Further schema for users/membership |
+| Persistence | PostgreSQL, Kysely, `pg`, migrations; users table added for auth | Workspace ownership/membership schema and constraints |
+| Authentication | Registration/login API, bcryptjs password hashing and verification | JWT/session cookies, logout, middleware, authorization |
 | Collaboration | — | Yjs / CRDTs over WebSockets |
 | Infrastructure | Local development | Docker, GitHub Actions CI/CD; Redis if needed |
 
@@ -139,21 +146,24 @@ The backend exposes these implemented routes:
 | `GET` | `/api/workspaces/:workspaceId/files/:fileId` | Get file in workspace |
 | `PATCH` | `/api/workspaces/:workspaceId/files/:fileId` | Update file name, language and/or content |
 | `DELETE` | `/api/workspaces/:workspaceId/files/:fileId` | Delete file |
+| `POST` | `/api/auth/register` | Register a user (username, email, password) |
+| `POST` | `/api/auth/login` | Verify user email/password credentials |
 
 Workspace creation requires a non-empty `name`; workspace IDs are application-generated UUIDs. File creation requires a non-empty `name`, while omitted `language` and `content` default to `text` and an empty string. PATCH supports partial updates, including empty-string content. Successful file deletion returns `204 No Content`. Invalid UUIDs or request bodies receive controlled `400` responses; missing resources return `404`. A duplicate filename within the same workspace returns `409 Conflict` on creation or rename, while the same name is allowed in different workspaces.
 
 ## Persistence model
 
-The initial PostgreSQL schema has two tables:
+The database schema currently includes:
 
+- **`users`**: UUID `id`, unique `username`, unique `email`, `password_hash`, `created_at`, `updated_at`.
 - **`workspaces`**: UUID `id`, `name`, `created_at`, `updated_at`.
 - **`files`**: UUID `id`, `workspace_id` (references `workspaces.id` with `ON DELETE CASCADE`), `name`, `language`, `content`, `created_at`, `updated_at`.
 
-Both tables have timestamp defaults and update triggers. Files have a `UNIQUE(workspace_id, name)` constraint. The schema's defaults, uniqueness, timestamp updates, and cascading deletion have been manually verified. A future authentication/membership schema is not finalised.
+The users table was added in a follow-up Kysely migration and reuses the existing `set_updated_at()` trigger function. Workspaces are not yet linked to users, so ownership/authorization is still pending. Both workspace and file tables have timestamp defaults and update triggers. Files have a `UNIQUE(workspace_id, name)` constraint. The existing schema's defaults, uniqueness, timestamp updates, and cascading deletion have been manually verified.
 
 ## Project structure
 
-Current known source layout (generated/configuration files omitted):
+Current known source layout (generated/configuration files omitted; authentication additions and the newer frontend page layout are shown):
 
 ```text
 collab-code/
@@ -178,21 +188,28 @@ collab-code/
 │   ├── src/
 │   │   ├── app.ts
 │   │   ├── index.ts
-│   │   ├── routes/workspaceRoutes.ts
+│   │   ├── routes/
+│   │   │   ├── workspaceRoutes.ts
+│   │   │   └── authRoutes.ts
 │   │   ├── controllers/
 │   │   │   ├── workspaceController.ts
-│   │   │   └── fileController.ts
+│   │   │   ├── fileController.ts
+│   │   │   └── authController.ts
 │   │   ├── services/
 │   │   │   ├── workspaceService.ts
-│   │   │   └── fileService.ts
+│   │   │   ├── fileService.ts
+│   │   │   └── authService.ts
 │   │   ├── repositories/
 │   │   │   ├── workspaceRepository.ts
-│   │   │   └── fileRepository.ts
-│   │   └── db/
-│   │       ├── database.ts
-│   │       ├── types.ts
-│   │       ├── migrate.ts
-│   │       └── migrations/001_initial_schema.ts
+│   │   │   ├── fileRepository.ts
+│   │   │   └── authRepository.ts
+│   │   ├── db/
+│   │   │   ├── database.ts
+│   │   │   ├── types.ts
+│   │   │   ├── migrate.ts
+│   │   │   └── migrations/
+│   │   │       ├── 001_initial_schema.ts
+│   │   │       └── 002_create_users.ts
 │   ├── package.json
 │   └── tsconfig.json
 └── README.md
@@ -220,10 +237,18 @@ This reflects the known current layout, not the proposed future monorepo structu
 - [ ] Final frontend page-refresh/backend-restart regression verification.
 - [ ] Real frontend workspace handling (temporary development ID currently used).
 
-### Phase 3 — Authentication and permissions — planned
+### Phase 3 — Authentication and permissions — in progress
 
-- [ ] User authentication and secure password handling.
-- [ ] Workspace membership, permissions, and server-side authorisation.
+- [x] Users table migration and Kysely database type.
+- [x] Authentication repository for lookup and user creation.
+- [x] Registration/login services with bcryptjs password hashing and password verification.
+- [x] Express auth controllers and routes (`POST /api/auth/register`, `POST /api/auth/login`).
+- [x] Registration and login endpoints manually tested.
+- [ ] JWT/session creation and secure HttpOnly cookie handling.
+- [ ] Logout endpoint and authentication middleware.
+- [ ] Protect workspace/file routes with authentication.
+- [ ] Link workspaces to users and enforce server-side workspace ownership.
+- [ ] Connect Next.js login form and dashboard to authenticated backend APIs.
 
 ### Phase 4 — Real-time collaboration — planned
 
@@ -248,15 +273,18 @@ Formal automated unit and integration tests have **not** yet begun. Future tests
 
 Code execution is a **future feature**. Arbitrary user code must not run inside the main backend process; any runner should be isolated and use CPU/memory limits, timeouts, restricted filesystem access, and restricted or disabled networking.
 
-Authentication and workspace permissions must be enforced server-side when introduced. Future WebSocket connections and messages must be authenticated, authorised, and validated. Development CORS is configured for the local frontend; production origins should be restricted appropriately.
+Password hashes are stored rather than plaintext passwords; registration/login currently use bcryptjs for hashing and verification. Persistent authentication is not yet complete: token/session issuance, secure HttpOnly cookie handling, logout, middleware, and route authorization remain to be implemented. Workspace ownership is not yet modeled in the database, so authenticated ownership enforcement is still pending. Future WebSocket connections and messages must be authenticated, authorised, and validated. Development CORS is configured for the local frontend; production origins should be restricted appropriately.
 
 ## Known issues and limitations
 
 - Frontend rename and deletion controls are pending, despite backend support.
 - Frontend duplicate-filename `409 Conflict` handling needs improvement.
-- Workspace selection is not implemented; the frontend uses `NEXT_PUBLIC_DEV_WORKSPACE_ID` for now.
+- Workspace selection is not implemented; the editor uses `NEXT_PUBLIC_DEV_WORKSPACE_ID` for now.
+- Login/dashboard UI exists, but frontend-to-auth API integration and authenticated redirects are pending.
+- Authentication credentials endpoints are implemented, but session/JWT cookie management, logout, middleware, and authorization are not yet implemented.
+- Workspaces are not yet owned by users.
 - An intermittent Next.js/Turbopack development chunk-loading error has been observed; its cause has not been determined.
-- WebSockets, Yjs collaboration, user authentication, code execution, deployment, and automated tests are not yet implemented.
+- WebSockets, Yjs collaboration, code execution, deployment, and formal automated tests are not yet implemented.
 
 ## Project goals
 
