@@ -1,5 +1,6 @@
 import express from "express";
 import workspaceRoutes from "./routes/workspaceRoutes.js";
+import authenticationRoutes from "./routes/authenticationRoutes.js";
 import cors from "cors";
 
 const app = express();
@@ -17,5 +18,6 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/workspaces", workspaceRoutes);
+app.use("/api/auth", authenticationRoutes);
 
 export default app;
